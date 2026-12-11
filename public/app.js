@@ -71,11 +71,12 @@ const DEMO = [
   ['Gri yün atkı', 'aksesuar', 4, '#8a8f96', 'atki', []],
   ['Yeşil bere', 'aksesuar', 4, '#5c6f5a', 'bere', []],
   ['Hasır şapka', 'aksesuar', 1, '#d8bf8a', 'sapka', []]
-].map(([name, cat, warmth, color, shape, tags], i) => ({ id: 'demo' + i, name, cat, warmth, color, tags, photo: art(shape, color), added: i, demo: true }))
+].map(([name, cat, warmth, color, shape, tags], i) => ({ id: 'demo' + i, profile: 'pdemo', name, cat, warmth, color, tags, photo: art(shape, color), added: i, demo: true }))
 
 /* ── Depo: sunucu varsa ortak dolap, yoksa bu cihazda örnek mod ── */
+const PCOLORS = ['#16a34a', '#0e7490', '#84cc16', '#d97706', '#7c3aed', '#64748b']
 const store = {
-  mode: 'local', items: [], info: null, subs: new Set(),
+  mode: 'local', items: [], profiles: [], info: null, subs: new Set(),
   emit (ev) { this.subs.forEach(f => f(ev)) },
   async init () {
     try {
@@ -85,10 +86,12 @@ const store = {
     } catch {}
     if (this.mode === 'server') {
       this.items = await (await fetch('api/clothes', { cache: 'no-store' })).json()
+      this.profiles = await (await fetch('api/profiles', { cache: 'no-store' })).json()
       this.live()
     } else {
       this.items = [...await idb.all(), ...DEMO.filter(d => !ls.get('hidden', []).includes(d.id))]
       this.items.sort((a, b) => b.added - a.added)
+      this.profiles = ls.get('profiles', [{ id: 'pdemo', name: 'Örnek', color: '#16a34a' }])
       try { this.bc = new BroadcastChannel('aski'); this.bc.onmessage = e => this.apply(e.data) } catch {}
       setLive('ok', 'Örnek mod')
     }
@@ -100,13 +103,22 @@ const store = {
     es.onerror = () => setLive('off', 'Bağlantı koptu, deneniyor')
     es.addEventListener('added', e => this.apply({ type: 'added', item: JSON.parse(e.data) }))
     es.addEventListener('removed', e => this.apply({ type: 'removed', id: JSON.parse(e.data).id }))
+    es.addEventListener('profile', e => this.apply({ type: 'profile', ...JSON.parse(e.data) }))
   },
   async refresh () {
-    try { this.items = await (await fetch('api/clothes', { cache: 'no-store' })).json(); this.emit({ type: 'reset' }) } catch {}
+    try {
+      this.items = await (await fetch('api/clothes', { cache: 'no-store' })).json()
+      this.profiles = await (await fetch('api/profiles', { cache: 'no-store' })).json()
+      this.emit({ type: 'reset' })
+    } catch {}
   },
   apply (ev) {
     if (ev.type === 'added' && !this.items.some(i => i.id === ev.item.id)) this.items.unshift(ev.item)
     if (ev.type === 'removed') this.items = this.items.filter(i => i.id !== ev.id)
+    if (ev.type === 'profile') {
+      this.profiles = ev.profiles
+      if (ev.removed) this.items = this.items.filter(i => i.profile !== ev.removed)
+    }
     this.emit(ev)
   },
   upload (item, onProgress) {
@@ -132,6 +144,30 @@ const store = {
       x.onerror = () => rej(new Error('Tablete ulaşılamadı. Aynı Wi-Fi’da mısın?'))
       x.send(JSON.stringify(item))
     })
+  },
+  async addProfile (name, color) {
+    if (this.mode === 'server') {
+      const r = await fetch('api/profiles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, color }) })
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Oluşturulamadı')
+      if (!this.profiles.some(p => p.id === j.id)) this.profiles.push(j)
+      return j
+    }
+    const prof = { id: 'p' + Math.random().toString(16).slice(2, 10), name, color }
+    const profiles = [...this.profiles, prof]
+    ls.set('profiles', profiles)
+    this.apply({ type: 'profile', profiles }); this.bc && this.bc.postMessage({ type: 'profile', profiles })
+    return prof
+  },
+  async removeProfile (id) {
+    if (this.mode === 'server') {
+      const r = await fetch('api/profiles/' + encodeURIComponent(id), { method: 'DELETE' })
+      if (!r.ok) throw new Error('Silinemedi')
+    } else {
+      for (const it of this.items.filter(i => i.profile === id)) it.demo ? ls.set('hidden', [...ls.get('hidden', []), it.id]) : await idb.del(it.id)
+      ls.set('profiles', this.profiles.filter(p => p.id !== id))
+    }
+    const ev = { type: 'profile', profiles: this.profiles.filter(p => p.id !== id), removed: id }
+    this.apply(ev); this.bc && this.bc.postMessage(ev)
   },
   async remove (id) {
     if (this.mode === 'server') {
@@ -246,7 +282,12 @@ function simDay () {
 }
 
 /* ── Tablet: Bugün ──────────────────────────────────────────── */
-const state = { day: 0, reroll: 0, fx: null, outfit: null, filter: 'all', shown: LITE ? 36 : 96 }
+const state = { day: 0, reroll: 0, fx: null, outfit: null, filter: 'all', shown: LITE ? 36 : 96, pid: ls.get('profile', null) }
+const me = () => store.profiles.find(p => p.id === state.pid)
+const mine = () => store.items.filter(i => i.profile === state.pid)
+const initial = n => (n || '?').trim().charAt(0).toLocaleUpperCase('tr') || '?'
+const avatar = (p, cls = '') => `<span class="avatar ${cls}" style="--c:${esc(p.color)}" aria-hidden="true">${esc(initial(p.name))}</span>`
+const histKey = () => 'hist.' + state.pid
 
 function dayNum () { const n = new Date(); return n.getFullYear() * 400 + n.getMonth() * 32 + n.getDate() }
 function localDate (off = 0) { const n = new Date(); n.setDate(n.getDate() + off); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}` }
@@ -255,7 +296,8 @@ function renderHeader () {
   const n = new Date()
   $('#today').textContent = n.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })
   const h = n.getHours()
-  $('#greet').textContent = h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar'
+  const name = $('#greet').dataset.name
+  $('#greet').textContent = (h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar') + (name && name !== 'Örnek' ? ', ' + name : '')
 }
 
 function currentDay () {
@@ -282,14 +324,14 @@ function renderWeather () {
 }
 
 function recentIds () {
-  const hist = ls.get('hist', [])
+  const hist = ls.get(histKey(), [])
   const cut = [localDate(-1), localDate(-2)]
   return hist.filter(h => cut.includes(h.d)).flatMap(h => h.ids)
 }
 
 function renderOutfit () {
   const w = currentDay(); if (!w) return
-  const res = Stylist.suggest(store.items, w, { seed: dayNum() * 31 + state.day * 7 + state.reroll, recent: recentIds() })
+  const res = Stylist.suggest(mine(), w, { seed: dayNum() * 31 + state.day * 7 + state.reroll, recent: recentIds() })
   state.outfit = res
   $('#outfit h2').textContent = state.day ? 'Yarının kombini' : 'Bugünün kombini'
   const tower = $('#tower')
@@ -307,15 +349,16 @@ function renderOutfit () {
 
 /* ── Tablet: Dolap ──────────────────────────────────────────── */
 function renderFilters () {
-  const counts = {}; store.items.forEach(i => { counts[i.cat] = (counts[i.cat] || 0) + 1 })
-  const opts = [['all', 'Tümü', store.items.length], ...Object.keys(CATS).map(k => [k, CATS[k].label, counts[k] || 0])]
+  const items = mine()
+  const counts = {}; items.forEach(i => { counts[i.cat] = (counts[i.cat] || 0) + 1 })
+  const opts = [['all', 'Tümü', items.length], ...Object.keys(CATS).map(k => [k, CATS[k].label, counts[k] || 0])]
   $('#filters').innerHTML = opts.map(([k, l, n]) => `<button class="chip press" data-f="${k}" aria-pressed="${state.filter === k}">${l} <span class="num">${n}</span></button>`).join('')
-  $('#countRail').textContent = store.items.length
+  $('#countRail').textContent = items.length
 }
 
 function renderGrid (flashId) {
   renderFilters()
-  const list = store.items.filter(i => state.filter === 'all' || i.cat === state.filter)
+  const list = mine().filter(i => state.filter === 'all' || i.cat === state.filter)
   const shown = list.slice(0, state.shown)
   $('#grid').innerHTML = shown.length ? shown.map(it => `<button class="card-item press" data-id="${esc(it.id)}">
     <div class="photo${it.id === flashId ? ' new-flash' : ''}"><img src="${esc(it.photo)}" alt="" loading="lazy" decoding="async" width="300" height="400"><span class="photo-cap">${esc(CATS[it.cat].label)}${it.id === flashId ? ' · yeni' : ''}</span></div>
@@ -439,7 +482,7 @@ async function onUpload (e) {
   const prog = p => Kloro.progress($('#upTube'), p, $('#upPct'))
   prog(0)
   try {
-    const it = await store.upload({ name: $('#nameIn').value.trim(), cat: form.cat, warmth: form.warmth, color: form.color, tags: [...form.tags], photo: form.photo }, prog)
+    const it = await store.upload({ profile: state.pid, name: $('#nameIn').value.trim(), cat: form.cat, warmth: form.warmth, color: form.color, tags: [...form.tags], photo: form.photo }, prog)
     toast(`${it.name || CATS[it.cat].label} tablete gönderildi`, true)
     form.photo = null; form.tags.clear()
     $('#preview').hidden = true; $('#preview').removeAttribute('src'); $('#shotEmpty').hidden = false; $('#colorCap').hidden = true
@@ -463,10 +506,17 @@ function toast (msg, ok) {
 }
 
 const VIEWS = ['bugun', 'dolap', 'ekle', 'ayarlar']
+const isPhoneDevice = () => store.mode === 'server' && matchMedia('(max-width:640px) and (pointer:coarse)').matches
+let chosen = false // her açılışta önce profil seçilir
 function route () {
   let v = location.hash.slice(1)
-  if (!v) v = store.mode === 'server' && matchMedia('(max-width:640px) and (pointer:coarse)').matches ? 'telefon' : 'bugun'
-  if (v !== 'telefon' && !VIEWS.includes(v)) v = 'bugun'
+  if (!v) v = isPhoneDevice() ? 'telefon' : 'bugun'
+  if (!['telefon', 'profil'].includes(v) && !VIEWS.includes(v)) v = 'bugun'
+  if (v !== 'profil' && (!chosen || !me())) { state.after = v; v = 'profil' }
+  const pick = v === 'profil'
+  $('#picker').hidden = !pick
+  if (pick) { $('#phone').hidden = $('#tablet').hidden = true; renderPicker(); return }
+  renderWho()
   const phone = v === 'telefon'
   $('#phone').hidden = !phone; $('#tablet').hidden = phone
   document.title = phone ? 'Askı · Giysi yükle' : 'Askı'
@@ -475,11 +525,54 @@ function route () {
     $$('[data-v]').forEach(a => a.setAttribute('aria-current', String(a.dataset.v === v)))
     if (v === 'dolap') renderGrid()
     if (v === 'ekle') renderAdd()
-    if (v === 'ayarlar') renderSettings()
+    if (v === 'ayarlar') { renderSettings(); renderProfileList() }
     if (v === 'bugun') { renderWeather(); renderOutfit() }
   } else renderPhoneControls()
   requestAnimationFrame(() => $$('.seg').forEach(s => s._kloro && s._kloro.place()))
   scrollTo(0, 0)
+}
+
+function renderPicker () {
+  const counts = {}; store.items.forEach(i => { counts[i.profile] = (counts[i.profile] || 0) + 1 })
+  $('#profiles').innerHTML = store.profiles.map(p => `<button class="pcard glass press${p.id === state.pid ? ' last' : ''}" data-pid="${esc(p.id)}">
+    ${avatar(p, 'big')}<span>${esc(p.name)}</span><span class="num">${counts[p.id] || 0} giysi</span></button>`).join('') +
+    `<button class="pcard add press" data-add-profile><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Profil ekle</span><span class="num">&nbsp;</span></button>`
+}
+
+function choose (pid) {
+  state.pid = pid; ls.set('profile', pid); chosen = true
+  state.reroll = 0; state.filter = 'all'
+  const next = state.after && state.after !== 'profil' ? state.after : (isPhoneDevice() ? 'telefon' : 'bugun')
+  state.after = null
+  if (location.hash === '#' + next) route(); else location.hash = next
+}
+
+function renderWho () {
+  const p = me(); if (!p) return
+  $('#whoRail').innerHTML = `${avatar(p)}<span>${esc(p.name)}</span><small>Değiştir</small>`
+  $('#whoDock').innerHTML = `${avatar(p)}${esc(p.name)}`
+  $('#whoPhone').innerHTML = `${avatar(p)}${esc(p.name)}`
+  $('#greet').dataset.name = p.name
+  renderHeader()
+}
+
+function renderProfileList () {
+  const counts = {}; store.items.forEach(i => { counts[i.profile] = (counts[i.profile] || 0) + 1 })
+  $('#plist').innerHTML = store.profiles.map(p => `<div class="prow">${avatar(p)}<b>${esc(p.name)}</b><span class="num">${counts[p.id] || 0} giysi</span>
+    <button class="btn btn-glass btn-danger press" data-del-pid="${esc(p.id)}">Sil</button></div>`).join('')
+}
+
+function openNewProfile () {
+  const f = $('#newForm'); f.reset()
+  f.dataset.color = PCOLORS[store.profiles.length % PCOLORS.length]
+  const paint = () => {
+    $('#newColors').innerHTML = PCOLORS.map(c => `<button type="button" role="radio" style="--c:${c}" data-c="${c}" aria-checked="${c === f.dataset.color}" aria-label="Renk ${c}"></button>`).join('')
+    $('#newAv').style.setProperty('--c', f.dataset.color)
+    $('#newAv').textContent = initial($('#newName').value)
+  }
+  f._paint = paint; paint()
+  $('#newBg').hidden = false
+  setTimeout(() => $('#newName').focus(), 50)
 }
 
 async function refreshWeather () {
@@ -497,9 +590,9 @@ function bind () {
   $('#wear').addEventListener('click', () => {
     if (!state.outfit || !state.outfit.items.length) return
     const d = localDate(state.day)
-    const hist = ls.get('hist', []).filter(h => h.d !== d)
+    const hist = ls.get(histKey(), []).filter(h => h.d !== d)
     hist.push({ d, ids: state.outfit.items.map(i => i.id) })
-    ls.set('hist', hist.slice(-14))
+    ls.set(histKey(), hist.slice(-14))
     toast(state.day ? 'Yarın için kaydedildi. İyi günler!' : 'Harika seçim. İyi günler!', true)
   })
 
@@ -540,7 +633,31 @@ function bind () {
   for (const [id, k] of [['#simRain', 'rain'], ['#simWind', 'wind'], ['#simSun', 'sun']]) {
     $(id).addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); simSet({ [k]: on }) })
   }
-  $('#clearHist').addEventListener('click', () => { ls.set('hist', []); toast('Geçmiş temizlendi', true) })
+  $('#clearHist').addEventListener('click', () => { ls.set(histKey(), []); toast('Geçmiş temizlendi', true) })
+
+  // Profiller
+  $('#profiles').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (b) choose(b.dataset.pid) })
+  document.addEventListener('click', e => { if (e.target.closest('[data-add-profile]')) openNewProfile() })
+  $('#newName').addEventListener('input', () => $('#newForm')._paint())
+  $('#newColors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; $('#newForm').dataset.color = b.dataset.c; $('#newForm')._paint() })
+  $('#newCancel').addEventListener('click', () => { $('#newBg').hidden = true })
+  $('#newBg').addEventListener('click', e => { if (e.target === e.currentTarget) $('#newBg').hidden = true })
+  addEventListener('keydown', e => { if (e.key === 'Escape') $('#newBg').hidden = true })
+  $('#newForm').addEventListener('submit', async e => {
+    e.preventDefault()
+    const name = $('#newName').value.trim(); if (!name) return
+    try {
+      const p = await store.addProfile(name, $('#newForm').dataset.color)
+      $('#newBg').hidden = true
+      toast(`${p.name} eklendi`, true)
+      if (!$('#picker').hidden) choose(p.id); else renderProfileList()
+    } catch (err) { toast(err.message) }
+  })
+  $('#plist').addEventListener('click', async e => {
+    const b = e.target.closest('[data-del-pid]'); if (!b) return
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Giysileriyle sil?'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Sil' } }, 4000); return }
+    try { await store.removeProfile(b.dataset.delPid); toast('Profil silindi') } catch (err) { toast(err.message) }
+  })
 
   // Telefon
   $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; form.cat = b.dataset.cat; renderPhoneControls() })
@@ -560,6 +677,19 @@ function bind () {
 
   // Canlı güncelleme: telefondan gelen giysi anında ekrana düşer
   store.subs.add(ev => {
+    if (ev.type === 'profile') {
+      if (ev.removed === state.pid || !me()) { chosen = false; route(); return }
+      if (!$('#picker').hidden) renderPicker()
+      if (!$('[data-view="ayarlar"]').hidden) renderProfileList()
+      renderWho(); return
+    }
+    if (!$('#picker').hidden) { renderPicker(); return }
+    if (!$('[data-view="ayarlar"]').hidden && !$('#tablet').hidden) renderProfileList()
+    if (ev.type === 'added' && ev.item && ev.item.profile !== state.pid) {
+      const p = store.profiles.find(x => x.id === ev.item.profile)
+      if (!$('#tablet').hidden && p) toast(`${p.name} dolabına yeni giysi ekledi`, true)
+      return
+    }
     if (!$('#tablet').hidden) {
       if (ev.type === 'added' && ev.item) toast(`Yeni giysi geldi: ${ev.item.name || CATS[ev.item.cat].label}`, true)
       if (!$('[data-view="dolap"]').hidden) renderGrid(ev.item && ev.item.id)

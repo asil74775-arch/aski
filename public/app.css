@@ -161,7 +161,7 @@ main{padding-bottom:24px}
 .thick button:active i{transform:scale(.92,.86)}
 .p-foot{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;width:min(528px,calc(100% - 32px));padding:12px;border-radius:var(--r-xl);display:grid;gap:10px;justify-items:center}
 .up-btn{width:100%;min-height:56px;font-size:17px}
-.up-btn:disabled{filter:grayscale(.7);opacity:.55;cursor:not-allowed}
+.btn:disabled,.up-btn:disabled{filter:grayscale(.7);opacity:.55;cursor:not-allowed}
 .up-prog{width:100%;display:flex;align-items:center;gap:10px}
 .up-prog .tube{flex:1}
 .p-back{color:var(--text-muted);text-decoration:none;padding:4px 10px}
@@ -175,3 +175,38 @@ main{padding-bottom:24px}
 .sheet-info p{margin:0}
 .sheet-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 @media (max-width:560px){.sheet{grid-template-columns:1fr}}
+
+/* ── Profiller ── */
+.avatar{--c:var(--accent);display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;color:#fff;font:600 16px var(--font-display);position:relative;
+  background:radial-gradient(120% 120% at 28% 18%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 50%,color-mix(in srgb,var(--c) 70%,#000));
+  box-shadow:inset 0 1px 1px rgb(255 255 255/.55),inset 0 -4px 8px -4px rgb(0 0 0/.3),0 6px 14px -6px var(--c)}
+.avatar.big{width:96px;height:96px;font-size:40px}
+.avatar.big::before{content:"";position:absolute;left:16%;top:10%;width:44%;height:32%;border-radius:50%;background:radial-gradient(closest-side,rgb(255 255 255/.5),transparent)}
+.picker{min-height:100dvh;display:grid;align-content:center;justify-items:center;gap:12px;padding:32px 16px;text-align:center}
+.picker .brand{margin-bottom:24px}
+.picker p{margin:0 0 24px}
+.profiles{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;max-width:960px}
+.pcard{display:grid;justify-items:center;align-content:center;gap:12px;width:180px;min-height:200px;padding:24px 12px;border:0;border-radius:var(--r-lg);font:600 18px var(--font-display);color:var(--text)}
+.pcard .num{font:400 13px var(--mono);color:var(--text-muted)}
+.pcard.last{box-shadow:inset 0 0 0 2px var(--accent),var(--glass-shadow)}
+.pcard.add{color:var(--text-2);background:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--text-muted) 35%,transparent)}
+.pcard.add .plus{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:rgb(var(--glass-tint)/var(--glass-a-thin));box-shadow:inset 0 1px 0 var(--glass-edge),inset 0 0 0 1px var(--glass-edge-low)}
+.pcard.add svg{width:36px;height:36px;color:var(--accent)}
+.who{display:flex;align-items:center;gap:10px;margin:0 6px 12px;padding:8px 12px 8px 8px;border-radius:var(--r-pill);text-decoration:none;font-weight:600;
+  background:rgb(var(--glass-tint)/var(--glass-a-thin));box-shadow:inset 0 1px 0 var(--glass-edge),inset 0 0 0 1px var(--glass-edge-low)}
+.who small{margin-left:auto;font-weight:500;color:var(--text-muted)}
+#whoDock .avatar{width:24px;height:24px;font-size:12px}
+.p-who{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:var(--r-pill);text-decoration:none;font-weight:600;font-size:15px;
+  background:rgb(var(--glass-tint)/var(--glass-a-thin));box-shadow:inset 0 0 0 1px var(--glass-edge-low)}
+.p-who .avatar{width:32px;height:32px;font-size:14px}
+.p-conn{display:flex;align-items:center;gap:8px;margin:-8px 0 0;color:var(--text-muted)}
+.plist{display:grid;gap:8px;width:100%}
+.prow{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 8px;border-radius:var(--r-pill);background:rgb(var(--glass-tint)/var(--glass-a-thin))}
+.prow b{font-weight:500}
+.prow .num{font-size:12px;color:var(--text-muted)}
+.prow .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:14px}
+.sheet-sm{width:min(420px,100%);grid-template-columns:1fr;justify-items:center;text-align:center;padding:32px 24px 24px}
+.sheet-sm .field{width:100%}
+.swatches{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.swatches button{width:44px;height:44px;border:0;border-radius:50%;background:var(--c);box-shadow:inset 0 1px 1px rgb(255 255 255/.5),0 4px 10px -4px var(--c);transition:transform var(--t) var(--ease-liquid)}
+.swatches button[aria-checked="true"]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c);transform:scale(1.08)}

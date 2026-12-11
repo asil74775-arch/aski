@@ -16,17 +16,29 @@ const PUB = path.join(__dirname, 'public')
 const DATA = path.join(__dirname, 'data')
 const PHOTOS = path.join(DATA, 'photos')
 const DB = path.join(DATA, 'clothes.json')
+const PDB = path.join(DATA, 'profiles.json')
 const MAX_BODY = 3 * 1024 * 1024 // telefon fotoğrafı küçültüp gönderir; 3 MB fazlasıyla yeter
 
 fs.mkdirSync(PHOTOS, { recursive: true })
 let clothes = []
 try { clothes = JSON.parse(fs.readFileSync(DB, 'utf8')) } catch { clothes = [] }
-
-function save () {
-  const tmp = DB + '.tmp'
-  fs.writeFileSync(tmp, JSON.stringify(clothes, null, 1))
-  fs.renameSync(tmp, DB)
+let profiles = []
+try { profiles = JSON.parse(fs.readFileSync(PDB, 'utf8')) } catch { profiles = [] }
+// Profilsiz eski giysiler ilk profile geçer
+if (clothes.some(c => !c.profile)) {
+  if (!profiles.length) profiles.push({ id: 'p' + crypto.randomBytes(4).toString('hex'), name: 'Ben', color: '#16a34a' })
+  clothes.forEach(c => { c.profile = c.profile || profiles[0].id })
 }
+
+function write (file, data) {
+  const tmp = file + '.tmp'
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 1))
+  fs.renameSync(tmp, file)
+}
+const save = () => write(DB, clothes)
+const saveProfiles = () => write(PDB, profiles)
+save(); saveProfiles()
+const PCOLORS = ['#16a34a', '#0e7490', '#84cc16', '#d97706', '#7c3aed', '#64748b']
 
 const CATS = ['ust', 'alt', 'elbise', 'dis', 'ayakkabi', 'aksesuar']
 const TAGS = ['su', 'resmi', 'spor']
@@ -75,6 +87,31 @@ async function api (req, res, url) {
 
   if (p === '/api/clothes' && req.method === 'GET') return send(res, 200, clothes)
 
+  if (p === '/api/profiles' && req.method === 'GET') return send(res, 200, profiles)
+
+  if (p === '/api/profiles' && req.method === 'POST') {
+    let body
+    try { body = JSON.parse(await readBody(req)) } catch { return send(res, 400, { error: 'Geçersiz istek' }) }
+    const name = clean(body.name, 24)
+    if (!name) return send(res, 400, { error: 'İsim gerekli' })
+    if (profiles.length >= 12) return send(res, 400, { error: 'En fazla 12 profil olabilir' })
+    const prof = { id: 'p' + crypto.randomBytes(4).toString('hex'), name, color: PCOLORS.includes(body.color) ? body.color : PCOLORS[profiles.length % PCOLORS.length] }
+    profiles.push(prof); saveProfiles()
+    broadcast('profile', { profiles })
+    return send(res, 201, prof)
+  }
+
+  const pdel = /^\/api\/profiles\/(p[0-9a-f]{8})$/.exec(p)
+  if (pdel && req.method === 'DELETE') {
+    if (!profiles.some(x => x.id === pdel[1])) return send(res, 404, { error: 'Bulunamadı' })
+    profiles = profiles.filter(x => x.id !== pdel[1])
+    for (const c of clothes.filter(c => c.profile === pdel[1])) fs.rm(path.join(DATA, c.photo), () => {})
+    clothes = clothes.filter(c => c.profile !== pdel[1])
+    save(); saveProfiles()
+    broadcast('profile', { profiles, removed: pdel[1] })
+    return send(res, 200, { ok: true })
+  }
+
   if (p === '/api/events' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
     res.write('retry: 3000\n\n')
@@ -88,6 +125,7 @@ async function api (req, res, url) {
     try { body = JSON.parse(await readBody(req)) } catch (e) { return send(res, e.message === 'too-big' ? 413 : 400, { error: 'Geçersiz istek' }) }
     const m = /^data:image\/(jpeg|webp|png);base64,([A-Za-z0-9+/=]+)$/.exec(body.photo || '')
     if (!m) return send(res, 400, { error: 'Fotoğraf eksik' })
+    if (!profiles.some(x => x.id === body.profile)) return send(res, 400, { error: 'Önce bir profil seç' })
     const cat = CATS.includes(body.cat) ? body.cat : 'ust'
     const warmth = Math.min(5, Math.max(1, Math.round(Number(body.warmth) || 3)))
     const id = crypto.randomBytes(6).toString('hex')
@@ -95,6 +133,7 @@ async function api (req, res, url) {
     fs.writeFileSync(path.join(PHOTOS, `${id}.${ext}`), Buffer.from(m[2], 'base64'))
     const item = {
       id,
+      profile: body.profile,
       name: clean(body.name, 40),
       cat,
       warmth,

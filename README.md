@@ -2,6 +2,7 @@
 
 Telefondan giysinin fotoğrafını çek, türünü ve **kalınlık derecesini** seç, **Yükle**'ye bas. Giysi saniyesinde tablete düşer; tablet günün hava durumuna bakar ve sana kombin hazırlar.
 
+- **Profiller:** Açılışta "Kim giyiniyor?" ekranından profil seçilir, **Profil ekle** ile isim ve renk verilerek yeni profil açılır. Her profilin kendi dolabı, kombini ve giyim geçmişi vardır. Telefondan yüklenen giysi seçili profilin dolabına gider. Profiller Ayarlar'dan silinebilir (giysileriyle birlikte).
 - **Tablet ekranı:** hava kartı (saatlik tahmin, hissedilen sıcaklık, yağış, rüzgâr, UV), bugünün ve yarının kombini, hava uyumu yüzdesi, stilist notu, dolap ızgarası, karekodla telefon bağlama.
 - **Telefon ekranı:** kamera ya da galeri, otomatik renk algılama, 6 giysi türü, 5 kademeli kalınlık seçici, "su geçirmez / resmi / spor" etiketleri.
 - **Stilist (yapay zekâ):** cihaz üstünde çalışır, bulut ya da API anahtarı gerekmez. Gün boyu hissedilen sıcaklığı, rüzgârı ve yağmuru hesaba katar; her katman için ideal kalınlığı bulur, renk uyumuna bakar, son iki günde giydiklerini tekrar önermez.
@@ -59,13 +60,13 @@ Terminal tablet ve telefon için adresleri yazar. Tablette `http://<bilgisayar-i
 ## Dosyalar
 
 ```
-server.js            Bağımlılıksız Node sunucusu: giysi API'si, fotoğraf saklama, canlı bağlantı (SSE)
+server.js            Bağımlılıksız Node sunucusu: profil ve giysi API'si, fotoğraf saklama, canlı bağlantı (SSE)
 public/index.html    Tablet ve telefon ekranları
 public/app.js        Arayüz, hava durumu, fotoğraf küçültme, renk algılama
 public/stylist.js    Kombin zekâsı
 public/kloro.css/js  Kloro tasarım dili (sıvı cam, yeşil vurgu)
 public/vendor/       Karekod üretici (qrcode-generator, MIT)
-data/                Yüklenen giysiler ve fotoğraflar (otomatik oluşur)
+data/                Profiller, yüklenen giysiler ve fotoğraflar (otomatik oluşur)
 ```
 
 Hava durumu: [Open-Meteo](https://open-meteo.com) (ücretsiz, anahtarsız).
