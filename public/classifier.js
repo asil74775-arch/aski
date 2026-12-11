@@ -31,7 +31,14 @@
     }).then(async () => {
       try { await tf.setBackend('webgl') } catch { await tf.setBackend('cpu') }
       tf.env().set('WEBGL_DELETE_TEXTURE_THRESHOLD', 0) // GPU belleğini hemen geri ver
-      const model = await tf.loadLayersModel('vendor/mobilenet/model.json')
+      let model
+      try { model = await tf.loadLayersModel('vendor/mobilenet/model.json') } catch {
+        // Önizleme sunucusu .bin sunmazsa: ağırlıklar tek JSON içinde base64 olarak
+        const j = await (await fetch('vendor/mobilenet/packed.json')).json()
+        const bin = atob(j.weightData), bytes = new Uint8Array(bin.length)
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+        model = await tf.loadLayersModel(tf.io.fromMemory({ modelTopology: j.modelTopology, weightSpecs: j.weightSpecs, weightData: bytes.buffer }))
+      }
       tf.tidy(() => model.predict(tf.zeros([1, 224, 224, 3]))) // ısınma
       return model
     })
