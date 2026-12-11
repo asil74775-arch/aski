@@ -1,0 +1,47 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.aski.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.aski.app'
+        minSdk 24          // Android 7.0 ve üstü: eski, 2 GB RAM'li tabletler dahil
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Herkese açık imza anahtarı: kim derlerse derlesin aynı imza çıkar, böylece
+    // yeni sürüm eskisinin üstüne (veriler silinmeden) kurulabilir. Gizli değildir.
+    signingConfigs {
+        shared {
+            storeFile file('aski-public.keystore')
+            storePassword 'aski-public'
+            keyAlias 'aski'
+            keyPassword 'aski-public'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+        debug { signingConfig signingConfigs.shared }
+    }
+
+    // Web arayüzü ayrı kopyalanmaz: public/ klasörü doğrudan APK'nın içine girer
+    sourceSets { main { assets.srcDirs = ['../../public'] } }
+    androidResources { noCompress += ['bin', 'json', 'js'] }
+
+    lint { checkReleaseBuilds false; abortOnError false }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}

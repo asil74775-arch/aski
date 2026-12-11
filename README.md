@@ -23,16 +23,31 @@ Ayarlar → Performans'tan elle **Hafif / Tam** seçilebilir.
 
 ## Kurulum
 
-Uygulama evdeki Wi-Fi'da çalışan küçük bir sunucuyla telefon ve tableti birbirine bağlar. Node.js 18+ yeter, başka paket gerekmez.
+### Tablet: APK (önerilen)
 
-### Seçenek A: Sunucu tablette (Android, Termux)
+1. **[Releases](https://github.com/asil74775-arch/aski/releases/latest)** sayfasından `Aski.apk` dosyasını tablete indir.
+2. Dosyaya dokun. Android "bilinmeyen kaynak" uyarısı verirse o tarayıcıya/dosya yöneticisine **bu kaynaktan yüklemeye izin ver** de.
+3. **Askı**'yı aç. Tablet artık hem ekran hem sunucu: başka bir şey kurmana gerek yok.
 
-1. Play Store ya da F-Droid'den **Termux**'u kur.
-2. Termux'ta:
+APK'nın içinde küçük bir sunucu çalışır, web arayüzü ve yapay zekâ modeli de içindedir (~9 MB). Android 7.0 ve üstü, 2 GB RAM yeterli. Uygulama açıkken ekran kararmaz; tablet duvar ekranı gibi açık kalabilir.
 
-```bash
-pkg install nodejs git
-```
+Her `main` güncellemesinde GitHub Actions APK'yı yeniden derler ve Releases'a koyar. Tüm sürümler aynı anahtarla imzalandığı için yeni APK eskisinin üstüne kurulur, dolap ve profiller silinmez.
+
+### Telefon: hiçbir şey kurma
+
+Telefona uygulama gerekmez, tarayıcı yeter:
+
+1. Telefon ve tablet **aynı Wi-Fi**'da olsun.
+2. Tablette **Giysi ekle** sayfasındaki **karekodu** telefonun kamerasıyla okut. (Ya da altındaki adresi, örn. `http://192.168.1.34:8080/#telefon`, tarayıcıya yaz.)
+3. Profilini seç, fotoğrafı çek, **Yükle**'ye bas. Giysi saniyesinde tablete düşer.
+
+İstersen tarayıcı menüsünden **Ana ekrana ekle** de; telefonda uygulama gibi simgesi olur. Fotoğraf internete çıkmaz, evdeki ağda telefondan doğrudan tablete gider.
+
+> Telefon bağlanamıyorsa: tablette Askı açık mı, ikisi aynı Wi-Fi'da mı? Misafir ağları ve bazı modemlerin "AP izolasyonu" cihazların birbirini görmesini engeller.
+
+### Tablet olmadan: bilgisayarda ya da Termux'ta sunucu
+
+Node.js 18+ yeter, başka paket gerekmez:
 
 ```bash
 git clone https://github.com/asil74775-arch/aski.git && cd aski
@@ -42,18 +57,17 @@ git clone https://github.com/asil74775-arch/aski.git && cd aski
 node server.js
 ```
 
-3. Tablette tarayıcıda `http://localhost:8080` adresini aç, menüden **Ana ekrana ekle** de. Uygulama gibi tam ekran açılır.
-4. **Telefondan ekle** sayfasındaki karekodu telefonla okut.
-
-### Seçenek B: Sunucu evdeki bilgisayarda
-
-```bash
-node server.js
-```
-
-Terminal tablet ve telefon için adresleri yazar. Tablette `http://<bilgisayar-ip>:8080`, telefonda `http://<bilgisayar-ip>:8080/#telefon` açılır.
+Terminal tablet ve telefon için adresleri yazar. Android'de Termux ile (`pkg install nodejs git`) tablette de çalışır.
 
 > Konum izni yalnızca `localhost` ya da https'te çalışır. Başka adresten açtıysan Ayarlar'dan şehri yazarak seç.
+
+### APK'yı kendin derlemek
+
+```bash
+cd android && ./gradlew assembleRelease
+```
+
+Çıktı: `android/app/build/outputs/apk/release/app-release.apk` (JDK 17+ ve Android SDK 34 gerekir).
 
 ## Sunucusuz önizleme
 
@@ -62,6 +76,7 @@ Terminal tablet ve telefon için adresleri yazar. Tablette `http://<bilgisayar-i
 ## Dosyalar
 
 ```
+android/             Tablet APK'sı: tam ekran web görünümü + içinde Java sunucu (AskiServer)
 server.js            Bağımlılıksız Node sunucusu: profil ve giysi API'si, fotoğraf saklama, canlı bağlantı (SSE)
 public/index.html    Tablet ve telefon ekranları
 public/app.js        Arayüz, hava durumu, fotoğraf küçültme, renk algılama
