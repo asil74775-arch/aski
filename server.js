@@ -40,7 +40,7 @@ const saveProfiles = () => write(PDB, profiles)
 save(); saveProfiles()
 const PCOLORS = ['#16a34a', '#0e7490', '#84cc16', '#d97706', '#7c3aed', '#64748b']
 
-const CATS = ['ust', 'alt', 'elbise', 'dis', 'ayakkabi', 'aksesuar']
+const CATS = ['ust', 'alt', 'elbise', 'dis', 'ayakkabi', 'corap', 'basortu', 'aksesuar']
 const TAGS = ['su', 'resmi', 'spor']
 
 // Canlı bağlantılar (tabletler)
@@ -59,7 +59,7 @@ function lanUrls () {
   return out
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.jpg': 'image/jpeg', '.png': 'image/png' }
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.jpg': 'image/jpeg', '.png': 'image/png', '.bin': 'application/octet-stream' }
 
 function send (res, code, body, type = 'application/json') {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' })
@@ -165,11 +165,13 @@ function serveFile (res, file) {
     if (err || !st.isFile()) return send(res, 404, 'Bulunamadı', 'text/plain; charset=utf-8')
     const ext = path.extname(file)
     const photo = file.startsWith(PHOTOS)
+    const vendor = file.startsWith(path.join(PUB, 'vendor'))
     res.writeHead(200, {
       'Content-Type': TYPES[ext] || 'application/octet-stream',
       'Content-Length': st.size,
       // Fotoğraflar değişmez: tablet bir kez indirir, sonra önbellekten okur (az RAM, az ağ)
-      'Cache-Control': photo ? 'public, max-age=31536000, immutable' : 'no-cache'
+      // Yapay zekâ modeli (~7 MB) bir kez iner, sonra tarayıcı önbelleğinden açılır
+      'Cache-Control': photo ? 'public, max-age=31536000, immutable' : vendor ? 'public, max-age=2592000' : 'no-cache'
     })
     fs.createReadStream(file).pipe(res)
   })

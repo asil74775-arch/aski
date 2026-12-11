@@ -16,9 +16,11 @@ const CATS = {
   elbise: { label: 'Elbise', icon: '<path d="M9 3h6l-1 4 4 14H6l4-14z"/>' },
   dis: { label: 'Dış giyim', icon: '<path d="M8 3 4 6v15h5V9M16 3l4 3v15h-5V9M8 3l4 5 4-5M12 8v13"/>' },
   ayakkabi: { label: 'Ayakkabı', icon: '<path d="M3 17v-5c3 0 5-2 6-4l3 2c2 1.5 5 2.5 8 3 1 .3 1 4 0 4H3zM3 17h17"/>' },
+  corap: { label: 'Çorap', icon: '<path d="M8 3h6v9l4 4a3 3 0 0 1-4.2 4.2L9 15.4A3 3 0 0 1 8 13.2zM8 7h6"/>' },
+  basortu: { label: 'Başörtü', icon: '<path d="M12 3a6.5 6.5 0 0 0-6.5 6.5V14c0 3-1.5 5-2.5 7h18c-1-2-2.5-4-2.5-7V9.5A6.5 6.5 0 0 0 12 3z"/><path d="M12 7.5a3 3 0 0 0-3 3V12a3 3 0 0 0 6 0v-1.5a3 3 0 0 0-3-3z"/>' },
   aksesuar: { label: 'Aksesuar', icon: '<path d="M4 16c0-5 3.5-9 8-9s8 4 8 9M2 16h20M12 7V5"/>' }
 }
-const ROLE = { dis: 'Dış katman', ust: 'Üst', alt: 'Alt', elbise: 'Elbise', ayakkabi: 'Ayakkabı', aksesuar: 'Aksesuar' }
+const ROLE = { dis: 'Dış katman', ust: 'Üst', alt: 'Alt', elbise: 'Elbise', ayakkabi: 'Ayakkabı', aksesuar: 'Aksesuar', corap: 'Çorap', basortu: 'Başörtü' }
 const WARM = [null,
   ['Çok ince', 'Yazlık tişört, şort, sandalet gibi'],
   ['İnce', 'Gömlek, keten pantolon, ince ceket gibi'],
@@ -42,7 +44,9 @@ const SHAPES = {
   sandalet: 'M16 80Q16 70 30 70L86 70Q92 72 90 80ZM36 70 46 52M60 70 52 52',
   atki: 'M20 30Q50 44 80 30L80 44Q62 54 60 56L64 104 50 104 46 58Q30 50 20 44Z',
   bere: 'M22 82Q22 34 50 32Q78 34 78 82ZM20 72H80V86H20Z',
-  sapka: 'M8 74Q50 92 92 74Q86 66 72 66Q70 40 50 40Q30 40 28 66Q14 66 8 74Z'
+  sapka: 'M8 74Q50 92 92 74Q86 66 72 66Q70 40 50 40Q30 40 28 66Q14 66 8 74Z',
+  corap: 'M38 10 62 10 62 70 82 86Q90 96 80 104Q72 110 62 102L40 84Q36 80 38 74Z',
+  basortu: 'M50 12Q78 12 80 46L82 70Q86 94 96 110L4 110Q14 94 18 70L20 46Q22 12 50 12ZM50 30Q35 30 35 50Q35 72 50 74Q65 72 65 50Q65 30 50 30Z'
 }
 function art (shape, color) {
   const lines = shape === 'mont' ? '<path d="M50 20V114M34 40H44M56 40H66M28 70H72" stroke="rgba(0,0,0,.18)" stroke-width="2" fill="none"/>' :
@@ -50,10 +54,10 @@ function art (shape, color) {
     shape === 'kazak' ? '<path d="M28 98H72M30 102H70" stroke="rgba(0,0,0,.15)" stroke-width="2"/>' :
     shape === 'spor' ? '<path d="M14 82H90" stroke="rgba(0,0,0,.25)" stroke-width="6"/>' :
     shape === 'pantolon' ? '<path d="M28 18H72" stroke="rgba(0,0,0,.15)" stroke-width="2"/>' : ''
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><path d="${SHAPES[shape]}" fill="${color}" stroke="rgba(0,0,0,.22)" stroke-width="1.5" stroke-linejoin="round"/>${lines}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><path d="${SHAPES[shape]}" fill="${color}" fill-rule="evenodd" stroke="rgba(0,0,0,.22)" stroke-width="1.5" stroke-linejoin="round"/>${lines}</svg>`
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 }
-const DEMO = [
+const DEMO_ROWS = [
   ['Beyaz tişört', 'ust', 1, '#f1f1ec', 'tisort', ['spor']],
   ['Adaçayı tişört', 'ust', 1, '#9cb79f', 'tisort', []],
   ['Bej triko', 'ust', 3, '#d8c3a5', 'kazak', []],
@@ -70,8 +74,20 @@ const DEMO = [
   ['Taba sandalet', 'ayakkabi', 1, '#c69c6d', 'sandalet', []],
   ['Gri yün atkı', 'aksesuar', 4, '#8a8f96', 'atki', []],
   ['Yeşil bere', 'aksesuar', 4, '#5c6f5a', 'bere', []],
-  ['Hasır şapka', 'aksesuar', 1, '#d8bf8a', 'sapka', []]
-].map(([name, cat, warmth, color, shape, tags], i) => ({ id: 'demo' + i, profile: 'pdemo', name, cat, warmth, color, tags, photo: art(shape, color), added: i, demo: true }))
+  ['Hasır şapka', 'aksesuar', 1, '#d8bf8a', 'sapka', []],
+  ['Beyaz pamuk çorap', 'corap', 2, '#f4f4f0', 'corap', ['spor']],
+  ['Gri yün çorap', 'corap', 4, '#8f949b', 'corap', []]
+]
+const demoItem = (pid, pre) => ([name, cat, warmth, color, shape, tags], i) => ({ id: pre + i, profile: pid, name, cat, warmth, color, tags, photo: art(shape, color), added: i, demo: true })
+// İki örnek profil: Deniz ve başörtülü Zeynep
+const DEMO = [
+  ...DEMO_ROWS.map(demoItem('pdemo', 'demo')),
+  ...[...DEMO_ROWS.filter(r => !['Siyah şort', 'Hasır şapka'].includes(r[0])),
+    ['İnce mint başörtü', 'basortu', 1, '#a9d4c2', 'basortu', []],
+    ['Vizon şal başörtü', 'basortu', 3, '#b8a596', 'basortu', []],
+    ['Siyah yün başörtü', 'basortu', 4, '#26282b', 'basortu', []]
+  ].map(demoItem('pdemo2', 'demoz'))
+]
 
 /* ── Depo: sunucu varsa ortak dolap, yoksa bu cihazda örnek mod ── */
 const PCOLORS = ['#16a34a', '#0e7490', '#84cc16', '#d97706', '#7c3aed', '#64748b']
@@ -91,7 +107,7 @@ const store = {
     } else {
       this.items = [...await idb.all(), ...DEMO.filter(d => !ls.get('hidden', []).includes(d.id))]
       this.items.sort((a, b) => b.added - a.added)
-      this.profiles = ls.get('profiles', [{ id: 'pdemo', name: 'Örnek', color: '#16a34a' }])
+      this.profiles = ls.get('profiles', [{ id: 'pdemo', name: 'Deniz', color: '#16a34a' }, { id: 'pdemo2', name: 'Zeynep', color: '#7c3aed' }])
       try { this.bc = new BroadcastChannel('aski'); this.bc.onmessage = e => this.apply(e.data) } catch {}
       setLive('ok', 'Örnek mod')
     }
@@ -289,6 +305,17 @@ const initial = n => (n || '?').trim().charAt(0).toLocaleUpperCase('tr') || '?'
 const avatar = (p, cls = '') => `<span class="avatar ${cls}" style="--c:${esc(p.color)}" aria-hidden="true">${esc(initial(p.name))}</span>`
 const histKey = () => 'hist.' + state.pid
 
+// Renk adı (yapay zekânın önerdiği isim için)
+const COLOR_NAMES = [['Siyah', '#1c1c1c'], ['Beyaz', '#f4f4f2'], ['Gri', '#8c8c8c'], ['Antrasit', '#3f4246'], ['Lacivert', '#22304f'], ['Mavi', '#3e6fb5'], ['Açık mavi', '#9cc3e6'],
+  ['Kırmızı', '#c0262d'], ['Bordo', '#6d1f2b'], ['Pembe', '#e79bb0'], ['Mor', '#6a3d8f'], ['Yeşil', '#2f7d45'], ['Haki', '#7a7553'], ['Mint', '#a8d8c2'],
+  ['Sarı', '#e8c33a'], ['Turuncu', '#e07a2c'], ['Bej', '#d6c3a3'], ['Krem', '#efe6d2'], ['Kahverengi', '#6b4a32'], ['Taba', '#b07a46'], ['Vizon', '#a89584']]
+function colorName (hex) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+  const a = rgb(hex); let best = null
+  for (const [n, h] of COLOR_NAMES) { const b = rgb(h); const d = (a[0] - b[0]) ** 2 * 0.3 + (a[1] - b[1]) ** 2 * 0.59 + (a[2] - b[2]) ** 2 * 0.11; if (!best || d < best.d) best = { n, d } }
+  return best.n
+}
+
 function dayNum () { const n = new Date(); return n.getFullYear() * 400 + n.getMonth() * 32 + n.getDate() }
 function localDate (off = 0) { const n = new Date(); n.setDate(n.getDate() + off); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}` }
 
@@ -406,7 +433,7 @@ function renderSettings () {
 }
 
 /* ── Telefon ───────────────────────────────────────────────── */
-const form = { cat: 'ust', warmth: 3, tags: new Set(), photo: null, color: '#888888' }
+const form = { cat: 'ust', warmth: 3, tags: new Set(), photo: null, color: '#888888', touched: {}, shot: 0 }
 
 function renderPhoneControls () {
   $('#cats').innerHTML = Object.keys(CATS).map(k => `<button type="button" class="cat press" role="radio" data-cat="${k}" aria-checked="${form.cat === k}">${icon(k)}${CATS[k].label}</button>`).join('')
@@ -460,6 +487,8 @@ function dominant (cv) {
 async function onPick (file) {
   if (!file) return
   $('#upBtn').disabled = true
+  $('#aiLine').hidden = true; form.shot++; form.touched = {}
+  if (form.aiName && $('#nameIn').value === form.aiName) $('#nameIn').value = ''
   toast('Fotoğraf hazırlanıyor')
   try {
     const { photo, color } = await processImage(file)
@@ -469,8 +498,32 @@ async function onPick (file) {
     $('#colorDot').style.background = color; $('#colorCap').hidden = false
     $('#upBtn').disabled = false
     $('#toast').hidden = true
+    await img.decode().catch(() => {})
+    recognize(img)
   } catch {
     toast('Bu fotoğraf açılamadı, başka bir tane dene')
+  }
+}
+
+// Yapay zekâ fotoğrafa bakar, türü/kalınlığı/adı önerir. Kullanıcının elle seçtiğine dokunmaz.
+async function recognize (img) {
+  const shot = ++form.shot
+  const line = $('#aiLine')
+  line.hidden = false
+  line.innerHTML = '<span class="dot live"></span>Yapay zekâ giysiye bakıyor…'
+  try {
+    const hasHeadscarf = mine().some(i => i.cat === 'basortu')
+    const r = await Classifier.classify(img, { hasHeadscarf })
+    if (shot !== form.shot) return
+    if (r.conf < 0.2) { line.innerHTML = '<span class="dot"></span>Emin olamadım, türünü aşağıdan sen seç.'; return }
+    if (!form.touched.cat) form.cat = r.cat
+    if (!form.touched.warmth) form.warmth = r.warmth
+    if (!form.touched.tags) { form.tags = new Set(r.tags); $$('#tagChips .chip').forEach(c => c.setAttribute('aria-pressed', form.tags.has(c.dataset.tag))) }
+    if (!$('#nameIn').value.trim()) $('#nameIn').value = form.aiName = `${colorName(form.color)} ${r.label.toLocaleLowerCase('tr')}`
+    renderPhoneControls()
+    line.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Bu bir <b>${esc(r.label)}</b> gibi görünüyor <span class="num">%${Math.round(r.conf * 100)}</span>. Türü ve kalınlığı seçtim, istersen değiştir.`
+  } catch {
+    if (shot === form.shot) line.innerHTML = '<span class="dot"></span>Yapay zekâ şu an açılamadı, türünü sen seç.'
   }
 }
 
@@ -484,7 +537,7 @@ async function onUpload (e) {
   try {
     const it = await store.upload({ profile: state.pid, name: $('#nameIn').value.trim(), cat: form.cat, warmth: form.warmth, color: form.color, tags: [...form.tags], photo: form.photo }, prog)
     toast(`${it.name || CATS[it.cat].label} tablete gönderildi`, true)
-    form.photo = null; form.tags.clear()
+    form.photo = null; form.tags.clear(); form.touched = {}; form.shot++; $('#aiLine').hidden = true
     $('#preview').hidden = true; $('#preview').removeAttribute('src'); $('#shotEmpty').hidden = false; $('#colorCap').hidden = true
     $('#nameIn').value = ''; $$('#tagChips .chip').forEach(c => c.setAttribute('aria-pressed', 'false'))
     $('#camIn').value = ''; $('#galIn').value = ''
@@ -534,9 +587,13 @@ function route () {
 
 function renderPicker () {
   const counts = {}; store.items.forEach(i => { counts[i.profile] = (counts[i.profile] || 0) + 1 })
-  $('#profiles').innerHTML = store.profiles.map(p => `<button class="pcard glass press${p.id === state.pid ? ' last' : ''}" data-pid="${esc(p.id)}">
-    ${avatar(p, 'big')}<span>${esc(p.name)}</span><span class="num">${counts[p.id] || 0} giysi</span></button>`).join('') +
-    `<button class="pcard add press" data-add-profile><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Profil ekle</span><span class="num">&nbsp;</span></button>`
+  const ed = $('#profiles').classList.contains('editing')
+  $('#profiles').innerHTML = store.profiles.map(p => `<div class="pwrap"><button class="pcard glass press${p.id === state.pid ? ' last' : ''}" data-pid="${esc(p.id)}"${ed ? ' tabindex="-1"' : ''}>
+    ${avatar(p, 'big')}<span>${esc(p.name)}</span><span class="num">${counts[p.id] || 0} giysi</span></button>
+    <button class="pdel press" data-del-pid="${esc(p.id)}" aria-label="${esc(p.name)} profilini sil"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Sil</span></button></div>`).join('') +
+    (ed ? '' : `<button class="pcard add press" data-add-profile><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Profil ekle</span><span class="num">&nbsp;</span></button>`)
+  $('#pickerNote').textContent = store.mode === 'local' ? 'Örnek modasın: profiller ve giysiler örnek.' : 'Her profilin kendi dolabı ve kendi kombinleri var.'
+  $('#editProfiles').hidden = !store.profiles.length
 }
 
 function choose (pid) {
@@ -560,6 +617,18 @@ function renderProfileList () {
   const counts = {}; store.items.forEach(i => { counts[i.profile] = (counts[i.profile] || 0) + 1 })
   $('#plist').innerHTML = store.profiles.map(p => `<div class="prow">${avatar(p)}<b>${esc(p.name)}</b><span class="num">${counts[p.id] || 0} giysi</span>
     <button class="btn btn-glass btn-danger press" data-del-pid="${esc(p.id)}">Sil</button></div>`).join('')
+}
+
+// İki adımlı silme: ilk dokunuş sorar, ikincisi siler (giysileriyle birlikte)
+async function delProfile (b) {
+  const label = b.querySelector('span') || b
+  if (b.dataset.sure !== '1') {
+    b.dataset.sure = '1'; b.classList.add('sure'); label.textContent = 'Giysileriyle silinsin mi?'
+    setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.classList.remove('sure'); label.textContent = 'Sil' } }, 4000)
+    return
+  }
+  const p = store.profiles.find(x => x.id === b.dataset.delPid)
+  try { await store.removeProfile(b.dataset.delPid); toast(`${p ? p.name : 'Profil'} silindi`) } catch (err) { toast(err.message) }
 }
 
 function openNewProfile () {
@@ -636,7 +705,17 @@ function bind () {
   $('#clearHist').addEventListener('click', () => { ls.set(histKey(), []); toast('Geçmiş temizlendi', true) })
 
   // Profiller
-  $('#profiles').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (b) choose(b.dataset.pid) })
+  $('#profiles').addEventListener('click', e => {
+    if (e.target.closest('[data-del-pid]')) return delProfile(e.target.closest('[data-del-pid]'))
+    const b = e.target.closest('[data-pid]')
+    if (b && !$('#profiles').classList.contains('editing')) choose(b.dataset.pid)
+  })
+  $('#editProfiles').addEventListener('click', e => {
+    const on = $('#profiles').classList.toggle('editing')
+    e.currentTarget.setAttribute('aria-pressed', on)
+    e.currentTarget.lastChild.textContent = on ? 'Bitti' : 'Profilleri düzenle'
+    renderPicker()
+  })
   document.addEventListener('click', e => { if (e.target.closest('[data-add-profile]')) openNewProfile() })
   $('#newName').addEventListener('input', () => $('#newForm')._paint())
   $('#newColors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; $('#newForm').dataset.color = b.dataset.c; $('#newForm')._paint() })
@@ -653,26 +732,27 @@ function bind () {
       if (!$('#picker').hidden) choose(p.id); else renderProfileList()
     } catch (err) { toast(err.message) }
   })
-  $('#plist').addEventListener('click', async e => {
-    const b = e.target.closest('[data-del-pid]'); if (!b) return
-    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Giysileriyle sil?'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Sil' } }, 4000); return }
-    try { await store.removeProfile(b.dataset.delPid); toast('Profil silindi') } catch (err) { toast(err.message) }
-  })
+  $('#plist').addEventListener('click', e => { const b = e.target.closest('[data-del-pid]'); if (b) delProfile(b) })
 
   // Telefon
-  $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; form.cat = b.dataset.cat; renderPhoneControls() })
-  $('#thick').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; form.warmth = +b.dataset.w; renderPhoneControls(); navigator.vibrate && navigator.vibrate(8) })
+  $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; form.cat = b.dataset.cat; form.touched.cat = true; renderPhoneControls() })
+  $('#thick').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; form.warmth = +b.dataset.w; form.touched.warmth = true; renderPhoneControls(); navigator.vibrate && navigator.vibrate(8) })
   $('#thick').addEventListener('keydown', e => {
     const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!d) return
-    e.preventDefault(); form.warmth = Math.min(5, Math.max(1, form.warmth + d)); renderPhoneControls(); $(`#thick [data-w="${form.warmth}"]`).focus()
+    e.preventDefault(); form.touched.warmth = true; form.warmth = Math.min(5, Math.max(1, form.warmth + d)); renderPhoneControls(); $(`#thick [data-w="${form.warmth}"]`).focus()
   })
   $('#tagChips').addEventListener('click', e => {
     const b = e.target.closest('[data-tag]'); if (!b) return
     const on = !form.tags.has(b.dataset.tag); on ? form.tags.add(b.dataset.tag) : form.tags.delete(b.dataset.tag)
-    b.setAttribute('aria-pressed', on)
+    b.setAttribute('aria-pressed', on); form.touched.tags = true
   })
-  $('#camIn').addEventListener('change', e => onPick(e.target.files[0]))
-  $('#galIn').addEventListener('change', e => onPick(e.target.files[0]))
+  // Tabletin kendi kamerası da aynı formu kullanır: seçince forma geçilir
+  const picked = e => { if ($('#phone').hidden) location.hash = 'telefon'; onPick(e.target.files[0]) }
+  $('#camIn').addEventListener('change', picked)
+  $('#galIn').addEventListener('change', picked)
+  // Fotoğraf seçilince modeli arka planda ısıt (ilk kez ~7 MB iner, sonra önbellekten)
+  $('#camIn').addEventListener('click', () => Classifier.load().catch(() => {}))
+  $('#galIn').addEventListener('click', () => Classifier.load().catch(() => {}))
   $('#upForm').addEventListener('submit', onUpload)
 
   // Canlı güncelleme: telefondan gelen giysi anında ekrana düşer

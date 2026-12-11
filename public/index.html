@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Askı</title>
-<meta name="claude:search" content="Askı, tablet için akıllı gardırop uygulaması. Açılışta profil seçilir, yeni profil eklenebilir; her profilin kendi dolabı vardır. Telefondan giysi fotoğrafı ve kalınlık derecesi yüklenir, tablet günün hava durumuna göre kombin önerir. Yeşil vurgulu sıvı cam arayüz, hava kartı, kombin kulesi ve dolap ızgarası. Dijital dolap, kıyafet planlayıcı.">
+<meta name="claude:search" content="Askı, tablet için akıllı gardırop uygulaması. Açılışta profil seçilir, yeni profil eklenebilir; her profilin kendi dolabı vardır. Telefondan giysi fotoğrafı ve kalınlık derecesi yüklenir, yapay zekâ giysinin türünü tanır; tabletin kamerası da kullanılabilir; tablet günün hava durumuna göre kombin önerir. Yeşil vurgulu sıvı cam arayüz, hava kartı, kombin kulesi ve dolap ızgarası. Dijital dolap, kıyafet planlayıcı.">
 <meta name="theme-color" content="#eaf5ee">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -27,8 +27,9 @@
 <div id="picker" class="picker" hidden>
   <div class="brand"><span class="kloro-drop" aria-hidden="true"></span><b>Askı</b></div>
   <h1>Kim giyiniyor?</h1>
-  <p class="muted">Her profilin kendi dolabı ve kendi kombinleri var.</p>
+  <p class="muted" id="pickerNote">Her profilin kendi dolabı ve kendi kombinleri var.</p>
   <div class="profiles" id="profiles"></div>
+  <button class="btn btn-glass press edit-p" id="editProfiles" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Profilleri düzenle</button>
 </div>
 
 <!-- ───────── Tablet ───────── -->
@@ -38,7 +39,7 @@
     <a class="who press" href="#profil" id="whoRail" aria-label="Profil değiştir"></a>
     <a class="menu-item" href="#bugun" data-v="bugun"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Bugün</a>
     <a class="menu-item" href="#dolap" data-v="dolap"><svg viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 1 2-2"/><path d="M12 6v1L3 13.5a1.4 1.4 0 0 0 .8 2.5h16.4a1.4 1.4 0 0 0 .8-2.5L12 7"/></svg>Dolap<span class="count" id="countRail">0</span></a>
-    <a class="menu-item" href="#ekle" data-v="ekle"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg>Telefondan ekle</a>
+    <a class="menu-item" href="#ekle" data-v="ekle"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg>Giysi ekle</a>
     <a class="menu-item" href="#ayarlar" data-v="ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ayarlar</a>
     <div class="rail-foot"><span class="dot live" id="liveDot"></span><span id="liveText">Bağlanıyor</span></div>
   </nav>
@@ -106,7 +107,7 @@
 
     <!-- Telefondan ekle -->
     <section class="view" data-view="ekle" hidden>
-      <header class="top"><div><p class="eyebrow">Yeni giysi</p><h1>Telefondan ekle</h1></div></header>
+      <header class="top"><div><p class="eyebrow">Yeni giysi</p><h1>Giysi ekle</h1></div></header>
       <div class="add-grid">
         <article class="glass qr-card">
           <div class="qr" id="qr" aria-label="Telefon sayfasının karekodu"></div>
@@ -121,6 +122,17 @@
           </ol>
           <p class="muted small" id="demoHint" hidden>Şu an örnek moddasın: sunucu çalışmadığı için telefon bağlanamaz. Telefon ekranını bu cihazda deneyebilirsin.</p>
           <a class="btn btn-glass press" href="#telefon">Telefon ekranını burada aç</a>
+        </article>
+        <article class="glass tab-cam">
+          <span class="kloro-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+          <div>
+            <h2>Telefon yanında değil mi?</h2>
+            <p class="muted">Giysiyi tabletin kamerasıyla çek. Yapay zekâ ne olduğunu tanır, türünü ve kalınlığını senin yerine seçer.</p>
+          </div>
+          <div class="cam-btns">
+            <label class="btn btn-drop press" for="camIn">Tabletin kamerasıyla çek</label>
+            <label class="btn btn-glass press" for="galIn">Galeriden seç</label>
+          </div>
         </article>
       </div>
     </section>
@@ -193,14 +205,15 @@
       </div>
       <span class="photo-cap" id="colorCap" hidden><i id="colorDot"></i>Renk algılandı</span>
       <div class="shot-btns">
-        <label class="btn btn-glass press"><input type="file" accept="image/*" capture="environment" id="camIn" hidden>Kamera</label>
-        <label class="btn btn-glass press"><input type="file" accept="image/*" id="galIn" hidden>Galeri</label>
+        <label class="btn btn-glass press" for="camIn">Kamera</label>
+        <label class="btn btn-glass press" for="galIn">Galeri</label>
       </div>
     </section>
 
     <p class="p-conn small"><span class="dot" id="pDot"></span><span id="pConn">Tablete bağlı</span></p>
 
     <section class="p-sec">
+      <p class="ai" id="aiLine" aria-live="polite" hidden></p>
       <h2>Türü</h2>
       <div class="cats" id="cats" role="radiogroup" aria-label="Giysi türü"></div>
     </section>
@@ -231,6 +244,8 @@
   </form>
 </div>
 
+<input type="file" accept="image/*" capture="environment" id="camIn" hidden>
+<input type="file" accept="image/*" id="galIn" hidden>
 <div class="toast glass-thick" id="toast" role="status" hidden></div>
 <div class="sheet-bg" id="sheetBg" hidden>
   <div class="sheet glass-thick" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -261,6 +276,7 @@
 
 <script src="kloro.js"></script>
 <script src="stylist.js"></script>
+<script src="classifier.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

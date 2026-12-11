@@ -3,7 +3,7 @@
    Girdi: giysiler (tür, kalınlık 1–5, renk, etiketler) + hava (hissedilen sıcaklık, yağış, rüzgâr, UV).
    Çıktı: kombin, hava uyumu yüzdesi ve stilist notu. */
 (function () {
-  const LAYERS = ['dis', 'ust', 'alt', 'elbise', 'ayakkabi', 'aksesuar']
+  const LAYERS = ['dis', 'ust', 'alt', 'elbise', 'ayakkabi', 'aksesuar', 'corap', 'basortu']
 
   // Hissedilen gün sıcaklığından her katman için ideal kalınlık (1–5, 0 = gerek yok)
   function targets (w) {
@@ -15,7 +15,9 @@
       elbise: pick([[24, 1], [18, 2], [-99, 3]]),
       dis: pick([[23, 0], [17, 2], [11, 3], [4, 4], [-99, 5]]),
       ayakkabi: pick([[24, 1], [15, 2], [6, 3], [-99, 4]]),
-      aksesuar: pick([[24, 1], [9, 0], [-99, 4]])
+      aksesuar: pick([[24, 1], [9, 0], [-99, 4]]),
+      corap: pick([[24, 1], [15, 2], [6, 3], [-99, 4]]),
+      basortu: pick([[24, 1], [16, 2], [8, 3], [-99, 4]])
     }
   }
 
@@ -129,6 +131,19 @@
     put(win.parts.sh, 'ayakkabi')
     put(win.parts.ac, 'aksesuar')
 
+    // Çorap: kapalı ayakkabıyla, havaya göre kalınlığı ve ayakkabı/alt rengiyle uyumu
+    const matchScore = (it, target) => itemScore(it, target, w, recent, rnd) + items.reduce((n, o) => n + pairScore(it.color, o.color), 0) / Math.max(items.length, 1) * 1.2
+    const shoe = items.find(i => i.role === 'ayakkabi')
+    if (by.corap.length && (!shoe || shoe.warmth >= 2)) {
+      const c = by.corap.map(it => ({ it, s: matchScore(it, t.corap) })).sort((a, b) => b.s - a.s)[0]
+      items.splice(items.indexOf(shoe) + 1 || items.length, 0, { ...c.it, role: 'corap' })
+    }
+    // Başörtü: dolapta varsa her kombine; havaya göre ince/kalın, renkleri kombinle uyumlu
+    if (by.basortu.length) {
+      const b = by.basortu.map(it => ({ it, s: matchScore(it, t.basortu) })).sort((a, b) => b.s - a.s)[0]
+      items.unshift({ ...b.it, role: 'basortu' })
+    }
+
     // Hava uyumu: kalınlıklar hedefe ne kadar yakın
     let miss = 0, n = 0
     for (const it of items) { const tg = t[it.cat] || 1; miss += Math.abs(it.warmth - tg); n++ }
@@ -139,7 +154,7 @@
   }
 
   const KAL = ['', 'çok ince', 'ince', 'orta kalınlıkta', 'kalın', 'çok kalın']
-  const ROLE = { dis: 'dış katman', ust: 'üst', alt: 'alt', elbise: 'elbise', ayakkabi: 'ayakkabı', aksesuar: 'aksesuar' }
+  const ROLE = { dis: 'dış katman', ust: 'üst', alt: 'alt', elbise: 'elbise', ayakkabi: 'ayakkabı', aksesuar: 'aksesuar', corap: 'çorap', basortu: 'başörtü' }
 
   function explain (w, t, items, by) {
     const s = []
@@ -156,6 +171,10 @@
     }
     if (w.wind >= 25) s.push(`Rüzgâr ${Math.round(w.wind)} km/sa esiyor, olduğundan serin hissettirecek.`)
     if (w.uv >= 7 && e >= 20) s.push(`UV indeksi ${w.uv}: şapka ve güneş kremi iyi olur.`)
+    const bas = items.find(i => i.role === 'basortu')
+    if (bas) s.push(`Başörtünü havaya göre ${bas.warmth <= 2 ? 'ince ve serin tutan' : 'kalın ve sıcak tutan'} kumaştan, kombinin renklerine uyacak şekilde seçtim.`)
+    const sock = items.find(i => i.role === 'corap')
+    if (sock && sock.warmth >= 3 && e < 10) s.push('Ayakların üşümesin diye kalın çorap ekledim.')
     if (t.dis && !items.some(i => i.role === 'dis')) s.push(`Bu hava için ${KAL[t.dis]} bir dış katman lazım ama dolabında yok. Bir tane yüklersen kombini tamamlarım.`)
     const missing = ['ust', 'alt', 'ayakkabi'].filter(c => !by[c].length && !(c !== 'ayakkabi' && by.elbise.length))
     if (missing.length) s.push(`Daha iyi kombinler için dolaba ${missing.map(c => ROLE[c]).join(', ')} ekle.`)

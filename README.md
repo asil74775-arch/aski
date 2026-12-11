@@ -2,10 +2,12 @@
 
 Telefondan giysinin fotoğrafını çek, türünü ve **kalınlık derecesini** seç, **Yükle**'ye bas. Giysi saniyesinde tablete düşer; tablet günün hava durumuna bakar ve sana kombin hazırlar.
 
-- **Profiller:** Açılışta "Kim giyiniyor?" ekranından profil seçilir, **Profil ekle** ile isim ve renk verilerek yeni profil açılır. Her profilin kendi dolabı, kombini ve giyim geçmişi vardır. Telefondan yüklenen giysi seçili profilin dolabına gider. Profiller Ayarlar'dan silinebilir (giysileriyle birlikte).
+- **Profiller:** Açılışta "Kim giyiniyor?" ekranından profil seçilir, **Profil ekle** ile isim ve renk verilerek yeni profil açılır. Her profilin kendi dolabı, kombini ve giyim geçmişi vardır. Telefondan yüklenen giysi seçili profilin dolabına gider. Profiller açılış ekranındaki **Profilleri düzenle** ya da Ayarlar'dan silinebilir (giysileriyle birlikte, iki adımlı onayla).
 - **Tablet ekranı:** hava kartı (saatlik tahmin, hissedilen sıcaklık, yağış, rüzgâr, UV), bugünün ve yarının kombini, hava uyumu yüzdesi, stilist notu, dolap ızgarası, karekodla telefon bağlama.
-- **Telefon ekranı:** kamera ya da galeri, otomatik renk algılama, 6 giysi türü, 5 kademeli kalınlık seçici, "su geçirmez / resmi / spor" etiketleri.
-- **Stilist (yapay zekâ):** cihaz üstünde çalışır, bulut ya da API anahtarı gerekmez. Gün boyu hissedilen sıcaklığı, rüzgârı ve yağmuru hesaba katar; her katman için ideal kalınlığı bulur, renk uyumuna bakar, son iki günde giydiklerini tekrar önermez.
+- **Tablet kamerası:** Giysi ekle sayfasından tabletin kendi kamerasıyla da çekilebilir.
+- **Giysi tanıma (yapay zekâ):** Fotoğraf çekilince MobileNet modeli cihazın içinde giysinin ne olduğunu bulur (tişört, kot, trençkot, bot, sandalet, çorap, şal/başörtü, şapka...). Türü, kalınlığı ve adı ("Lacivert tişört" gibi) kendisi doldurur; istersen değiştirirsin. Fotoğraf internete gitmez. Model yaklaşık 7 MB'tır, ilk fotoğrafta bir kez iner.
+- **Telefon ekranı:** kamera ya da galeri, otomatik renk algılama, 8 giysi türü (üst, alt, elbise, dış giyim, ayakkabı, çorap, başörtü, aksesuar), 5 kademeli kalınlık seçici, "su geçirmez / resmi / spor" etiketleri.
+- **Stilist (yapay zekâ):** cihaz üstünde çalışır, bulut ya da API anahtarı gerekmez. Gün boyu hissedilen sıcaklığı, rüzgârı ve yağmuru hesaba katar; her katman için ideal kalınlığı bulur, renk uyumuna bakar, son iki günde giydiklerini tekrar önermez. Kapalı ayakkabıya havaya göre çorap ekler; dolabında başörtü olan profile her gün havaya ve renklere uygun başörtüsünü seçer.
 
 ## 2 GB RAM'de de çalışır
 
@@ -64,8 +66,9 @@ server.js            Bağımlılıksız Node sunucusu: profil ve giysi API'si, f
 public/index.html    Tablet ve telefon ekranları
 public/app.js        Arayüz, hava durumu, fotoğraf küçültme, renk algılama
 public/stylist.js    Kombin zekâsı
+public/classifier.js Giysi tanıma (TensorFlow.js + MobileNet)
 public/kloro.css/js  Kloro tasarım dili (sıvı cam, yeşil vurgu)
-public/vendor/       Karekod üretici (qrcode-generator, MIT)
+public/vendor/       Karekod üretici (qrcode-generator, MIT), TensorFlow.js (Apache-2.0), MobileNet v1 0.50 modeli (Apache-2.0)
 data/                Profiller, yüklenen giysiler ve fotoğraflar (otomatik oluşur)
 ```
 
