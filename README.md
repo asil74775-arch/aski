@@ -35,7 +35,7 @@ pkg install nodejs git
 ```
 
 ```bash
-git clone <bu depo adresi> aski && cd aski
+git clone https://github.com/asil74775-arch/aski.git && cd aski
 ```
 
 ```bash
